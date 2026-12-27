@@ -821,6 +821,22 @@ def set_startup(item: dict, enabled: bool):
 
 # --------------------------------------------------------------------- kaldırma
 
+# Başka programların ya da donanımın ihtiyaç duyduğu bileşenler
+_ESSENTIAL = re.compile("|".join((
+    r"visual c\+\+.*(redistributable|runtime)", r"^vcredist", r"visual studio.*tools for office runtime",
+    r"\.net\b.*(runtime|framework|host|targeting)", r"asp\.net core", r"windows desktop runtime",
+    r"webview2", r"windows app ?(sdk )?runtime", r"\bdirectx\b", r"\bxna framework", r"\bopenal\b",
+    r"^microsoft edge( update)?$", r"update health tools", r"güncelleştirme sistem durumu",
+    r"\bdrivers?\b(?! ?(booster|easy|genius|updater))", r"sürücüsü", r"\bchipset\b", r"yonga seti",
+    r"^realtek\b", r"^amd software", r"nvidia.*(physx|frameview|hd audio|hd ses)",
+    r"^intel.*(management engine|serial io|rapid storage|graphics|wireless|bluetooth)",
+)), re.I)
+
+
+def is_essential(name: str) -> bool:
+    return bool(_ESSENTIAL.search(re.sub(r"\((r|tm)\)|[®™]", "", name, flags=re.I)))
+
+
 def installed_apps() -> list[dict]:
     if not IS_WIN:
         return []
@@ -846,6 +862,7 @@ def installed_apps() -> list[dict]:
             size = v.get("EstimatedSize")
             out.append({"name": str(name), "version": str(v.get("DisplayVersion") or ""),
                         "publisher": str(v.get("Publisher") or ""), "cmd": str(cmd),
+                        "essential": v.get("NoRemove") == 1 or is_essential(str(name)),
                         "size": size * 1024 if isinstance(size, int) else 0})
     return sorted(out, key=lambda a: a["name"].lower())
 

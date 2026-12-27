@@ -1002,7 +1002,16 @@ class AppsPage(Page):
         self.q = QLineEdit()
         self.q.setPlaceholderText("Program ara")
         self.q.textChanged.connect(self.filter)
-        self.lay.addWidget(self.q)
+        self.hide_sys = QCheckBox("Windows gereksinimlerini gizle")
+        self.hide_sys.setToolTip("Visual C++, .NET, WebView2 ve sürücüler gibi, başka programların "
+                                 "ya da donanımın ihtiyaç duyduğu bileşenler")
+        self.hide_sys.setChecked(True)
+        self.hide_sys.toggled.connect(lambda *_: self.filter())
+        top = QHBoxLayout()
+        top.setSpacing(14)
+        top.addWidget(self.q, 1)
+        top.addWidget(self.hide_sys)
+        self.lay.addLayout(top)
         self.t = tree(["Program", "Yayımcı", "Sürüm", "Boyut"], 0, {1: 200, 2: 130, 3: 105})
         self.t.setRootIsDecorated(False)
         self.t.setSortingEnabled(True)
@@ -1025,19 +1034,28 @@ class AppsPage(Page):
             it.setTextAlignment(3, Qt.AlignRight | Qt.AlignVCenter)
             self.t.addTopLevelItem(it)
         self.t.setSortingEnabled(True)
-        self.sum.setText(f"{len(self.apps)} program")
         self.filter()
 
     def filter(self):
-        q = self.q.text().lower()
+        q, hide_sys = self.q.text().lower(), self.hide_sys.isChecked()
+        shown = 0
         for i in range(self.t.topLevelItemCount()):
             it = self.t.topLevelItem(i)
-            it.setHidden(q not in (it.text(0) + it.text(1)).lower())
+            essential = self.apps[it.data(0, Qt.UserRole + 1)]["essential"]
+            hide = q not in (it.text(0) + it.text(1)).lower() or (hide_sys and essential)
+            it.setHidden(hide)
+            if hide:
+                it.setSelected(False)  # görünmeyen program kaldırılamasın
+            shown += not hide
+        n = sum(a["essential"] for a in self.apps)
+        self.sum.setText(f"{shown} program" + (f", {n} gereksinim gizli" if hide_sys and n else ""))
 
     def remove(self):
         a = self.apps[self.t.selectedItems()[0].data(0, Qt.UserRole + 1)]
+        warn = ("Dikkat: bu bir Windows, sürücü ya da çalışma zamanı bileşeni. Kaldırırsanız başka "
+                "programlar açılmayabilir.\n\n" if a["essential"] else "")
         if self.ask("Uygulama kaldır", f"{a['name']} kaldırılsın mı?", "Kaldırmayı başlat",
-                    "Programın kendi kaldırma penceresi açılacak. Bitince Yenile'ye basın."):
+                    warn + "Programın kendi kaldırma penceresi açılacak. Bitince Yenile'ye basın."):
             try:
                 core.uninstall(a)
             except (core.UserError, OSError) as e:

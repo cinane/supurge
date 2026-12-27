@@ -13,7 +13,7 @@ No ads, no telemetry, no networking code. **The interface is currently in Turkis
 - **Large files:** find, move to another drive, or recycle. Files that seem to belong to a program are flagged.
 - **Duplicates:** matched by content, not name. At least one copy always stays.
 - **Folder relocation:** moves a folder to another drive and leaves a junction. Can be undone.
-- **Startup programs, broken shortcuts, Windows maintenance tools and app uninstall.**
+- **Startup programs, broken shortcuts, Windows maintenance tools and app uninstall.** Runtimes and drivers are hidden from the uninstall list by default.
 
 ## Run
 

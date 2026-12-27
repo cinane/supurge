@@ -24,7 +24,7 @@ bulduklarını ikiye ayırır: güvenle silinebilecekler ve sizin karar vermeniz
 | **Hızlandır** | Windows ile başlayan programları açar ya da kapatır |
 | **Bozuk kısayollar** | Hedefi artık olmayan kısayolları listeler |
 | **Optimizasyon** | Windows'un kendi bakım araçlarına kısa yol, hazırda bekletme ayarı |
-| **Uygulama kaldır** | Programların kendi kaldırma aracını başlatır |
+| **Uygulama kaldır** | Programların kendi kaldırma aracını başlatır. Visual C++, .NET ve sürücü gibi gereksinimleri varsayılan olarak gizler |
 
 <details>
 <summary>Diğer ekran görüntüleri (örnek verilerle)</summary>

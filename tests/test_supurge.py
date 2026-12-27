@@ -166,6 +166,19 @@ class Helpers(unittest.TestCase):
         self.assertFalse(core.owned_by_program(r"C:\Users\a\Videos\film.mkv"))
 
 
+    def test_essential(self):
+        for n in ("Microsoft Visual C++ 2015-2022 Redistributable (x64) - 14.40.33810",
+                  "Microsoft Visual C++ 2022 X64 Minimum Runtime - 14.40",
+                  "Microsoft Windows Desktop Runtime - 8.0.8 (x64)", "Microsoft Edge",
+                  "Microsoft Edge WebView2 Runtime", "NVIDIA Grafik Sürücüsü 560.94",
+                  "NVIDIA Graphics Driver 560.94", "Realtek High Definition Audio Driver",
+                  "Intel(R) Management Engine Components"):
+            self.assertTrue(core.is_essential(n), n)
+        for n in ("OrcaSlicer", "Docker Desktop", "SOLIDWORKS 2024", "Driver Booster 11",
+                  "Microsoft Visual Studio Code", "Tailscale", "Mozilla Firefox", "Python 3.12.4"):
+            self.assertFalse(core.is_essential(n), n)
+
+
 @unittest.skipUnless(core.IS_WIN, "Windows")
 class Windows(unittest.TestCase):
     def test_broken_shortcut(self):
