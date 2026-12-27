@@ -28,6 +28,19 @@ python main.py
 
 The executable is unsigned, so Windows SmartScreen may warn you.
 
+## How to use
+
+1. Press **Tara** (Scan). Scanning deletes nothing.
+2. Open **C temizliği** (Drive C cleanup), inspect the categories, and untick what you want to keep.
+3. Close your browsers, press **Seçilenleri temizle** (Clean selected) and confirm.
+4. Need more space? Check **Büyük dosyalar** (Large files) and move them to another drive.
+
+## Found a bug?
+
+Press **Hata bildir** (Report a bug) at the bottom left, review the log, then paste it into the
+[issue form](../../issues/new?template=hata.yml). English reports are welcome. Issues are public: your user name
+is masked, but file and folder names may appear. The log stays on your PC unless you send it.
+
 ## Good to know
 
 - Drive C cleanup deletes **permanently**. Large files, duplicates and shortcuts go to the Recycle Bin.

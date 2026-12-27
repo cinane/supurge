@@ -166,6 +166,21 @@ class Helpers(unittest.TestCase):
         self.assertFalse(core.owned_by_program(r"C:\Users\a\Videos\film.mkv"))
 
 
+    def test_log_hides_user_name(self):
+        for p in (r"C:\Users\Ali Veli\x.txt", "C:/Users/Ali Veli/x.txt", r"C:\\Users\\Ali Veli\\x"):
+            self.assertNotIn("Ali", core.redact(f"hata: '{p}'"))
+        core.setup_log()
+        try:
+            raise OSError(5, "izin yok", str(HOME / "gizli.txt"))
+        except OSError:
+            core.log.exception("deneme")
+        out = core.log_tail()
+        self.assertIn("izin yok", out)
+        self.assertNotIn(str(HOME), out)
+        for h in list(core.log.handlers):  # Windows açık dosyayı sildirmez
+            h.close()
+            core.log.removeHandler(h)
+
     def test_essential(self):
         for n in ("Microsoft Visual C++ 2015-2022 Redistributable (x64) - 14.40.33810",
                   "Microsoft Visual C++ 2022 X64 Minimum Runtime - 14.40",

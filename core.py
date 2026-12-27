@@ -5,13 +5,17 @@ import ctypes
 import glob
 import hashlib
 import json
+import logging
+import logging.handlers
 import os
+import platform
 import re
 import shutil
 import stat
 import subprocess
 import sys
 import time
+from collections import Counter
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -32,6 +36,9 @@ SYSTEM_DIRS = {"windows", "program files", "program files (x86)", "programdata",
 SYSTEM_FILES = {"pagefile.sys", "hiberfil.sys", "swapfile.sys"}
 # İçinde kopya dosya bulunması normal olan yazılım klasörleri
 DEV_DIRS = {".git", "node_modules", "venv", ".venv", "env", "site-packages", "__pycache__"}
+
+
+log = logging.getLogger("supurge")
 
 
 class Cancelled(Exception):
@@ -80,6 +87,48 @@ WINDIR = env_path("WINDIR", r"C:\Windows")
 PROGDATA = env_path("PROGRAMDATA", r"C:\ProgramData")
 DATA_DIR = LOCAL / "Supurge"
 SYS_DRIVE = os.environ.get("SystemDrive", "C:") + "\\" if IS_WIN else "/"
+
+
+def redact(text: str) -> str:
+    """Kullanıcı adını gizler: günlük herkese açık bir hata bildirimine eklenebilir."""
+    home = str(HOME)
+    for h in {home, home.replace("\\", "/"), home.replace("\\", "\\\\")}:
+        text = re.sub(re.escape(h), "~", text, flags=re.I)
+    return re.sub(r"(?i)([\\/]+users[\\/]+)(?!public\b)[^\\/\r\n\"']+", r"\1<kullanıcı>", text)
+
+
+class _RedactingFormatter(logging.Formatter):
+    def format(self, record):
+        return redact(super().format(record))
+
+
+def log_path() -> Path:
+    return DATA_DIR / "supurge.log"
+
+
+def setup_log():
+    """Yalnızca bu bilgisayarda durur; en çok 2 x 300 KB."""
+    if log.handlers:
+        return
+    try:
+        DATA_DIR.mkdir(parents=True, exist_ok=True)
+        h = logging.handlers.RotatingFileHandler(log_path(), maxBytes=300_000, backupCount=1,
+                                                 encoding="utf-8")
+    except OSError:
+        return
+    h.setFormatter(_RedactingFormatter("%(asctime)s %(levelname)s %(message)s"))
+    log.addHandler(h)
+    log.setLevel(logging.INFO)
+    log.propagate = False
+    log.info("Süpürge %s, %s, Python %s, yönetici: %s", VERSION, platform.platform(),
+             platform.python_version(), is_admin())
+
+
+def log_tail(limit=6000) -> str:
+    try:
+        return redact(log_path().read_text("utf-8", "replace"))[-limit:]
+    except OSError:
+        return ""
 
 
 def is_admin() -> bool:
@@ -268,7 +317,7 @@ def _force_unlink(path):
 def clean_junk(ctx: Ctx, cats: list[Category]) -> dict:
     freed = removed = skipped = 0
     total = sum(len(c.files) for c in cats) or 1
-    done = 0
+    done, why = 0, Counter()
     try:
         for cat in cats:
             if cat.key == "recycle":
@@ -291,11 +340,14 @@ def clean_junk(ctx: Ctx, cats: list[Category]) -> dict:
                     parents.add(os.path.dirname(path))
                 except FileNotFoundError:
                     pass
-                except OSError:
+                except OSError as e:
                     skipped += 1  # kullanımda ya da yetki yok
+                    why[(cat.key, getattr(e, "winerror", None) or e.errno)] += 1
             _prune_empty(parents, cat)
     except Cancelled:
         pass  # silinenler silindi; o ana kadarki sonucu bildir
+    if why:
+        log.info("Atlananlar (kategori, hata kodu): %s", dict(why))
     return {"freed": freed, "removed": removed, "skipped": skipped}
 
 
@@ -502,7 +554,8 @@ def move_files(ctx: Ctx, paths: list[str], target: str) -> dict:
         except Cancelled:
             _quiet_unlink(part)
             break
-        except OSError:
+        except OSError as e:
+            log.warning("Taşınamadı: %s", e)
             _quiet_unlink(part)
             failed.append(p)
     return {"ok": ok, "failed": failed}

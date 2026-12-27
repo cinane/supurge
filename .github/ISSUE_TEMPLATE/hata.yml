@@ -1,0 +1,33 @@
+name: Hata bildir / Report a bug
+description: Bir şey çalışmıyorsa ya da beklenmedik davranıyorsa
+title: "[Hata] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Teşekkürler! Bu form **herkese açıktır**; paylaşmak istemediğiniz dosya ve klasör adlarını silin.
+        *This form is public. English is welcome.*
+  - type: textarea
+    id: ne-oldu
+    attributes:
+      label: Ne oldu? / What happened?
+      description: Hangi sayfada neye bastınız, ne bekliyordunuz, ne oldu?
+    validations:
+      required: true
+  - type: textarea
+    id: gunluk
+    attributes:
+      label: Günlük / Log
+      description: Uygulamada "Hata bildir" düğmesi günlüğü panoya kopyalar. Buraya yapıştırın (Ctrl+V).
+      render: text
+  - type: input
+    id: surum
+    attributes:
+      label: Süpürge sürümü / Version
+      placeholder: "1.0.0"
+  - type: dropdown
+    id: windows
+    attributes:
+      label: Windows
+      options: ["Windows 11", "Windows 10", "Diğer / Other"]

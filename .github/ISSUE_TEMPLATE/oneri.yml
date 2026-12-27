@@ -1,0 +1,12 @@
+name: Öneri / Feature request
+description: Yeni özellik ya da temizlik kategorisi
+title: "[Öneri] "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: oneri
+    attributes:
+      label: Öneriniz / Your idea
+      description: Yeni bir temizlik klasörü öneriyorsanız neden güvenle silinebileceğini de yazın.
+    validations:
+      required: true

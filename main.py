@@ -10,13 +10,14 @@ from PySide6.QtSvg import QSvgRenderer
 from PySide6.QtWidgets import (QApplication, QButtonGroup, QCheckBox, QComboBox, QDialog,
                                QFileDialog, QFrame, QGridLayout,
                                QHBoxLayout, QHeaderView, QLabel, QLineEdit, QMainWindow,
-                               QMessageBox, QProgressBar, QProxyStyle, QPushButton, QScrollArea,
+                               QMessageBox, QPlainTextEdit, QProgressBar, QProxyStyle, QPushButton, QScrollArea,
                                QSizePolicy, QSpinBox, QStackedWidget, QStyle, QTreeWidget,
                                QTreeWidgetItem, QVBoxLayout, QWidget)
 
 import core
 from core import fmt_size
 
+ISSUE_URL = "https://github.com/cinane/supurge/issues/new?template=hata.yml"
 GREEN, ORANGE, INK, MUTED = "#00a862", "#c2570c", "#1f2a27", "#5d6b66"
 
 ICONS = {
@@ -92,6 +93,8 @@ QTreeWidget {{ border: 1px solid #dfe7e3; border-radius: 10px; background: white
 QTreeWidget::item {{ padding: 6px 2px; }}
 QTreeWidget::item:selected {{ background: #dff3ea; color: {INK}; }}
 QHeaderView::section {{ background: #f3f6f5; border: none; padding: 8px; color: {MUTED}; }}
+QPlainTextEdit {{ border: 1px solid #c9d5d0; border-radius: 8px; padding: 6px; font-size: 12px;
+                  font-family: Consolas, monospace; background: white; }}
 QLineEdit, QSpinBox {{ border: 1px solid #c9d5d0; border-radius: 8px; padding: 7px; background: white; }}
 QProgressBar {{ border: none; border-radius: 4px; background: #e3ebe7; max-height: 8px; }}
 QProgressBar::chunk {{ background: {GREEN}; border-radius: 4px; }}
@@ -148,15 +151,28 @@ class Job(QThread):
         self.ctx = core.Ctx(lambda t, p: self.progress.emit(t, p))
 
     def run(self):
+        name = self.fn.__name__
+        core.log.info("Başladı: %s", name)
         try:
             core.com_init()
-            self.done.emit(self.fn(self.ctx, *self.args))
+            res = self.fn(self.ctx, *self.args)
+            if isinstance(res, dict):  # dosya adı yok, yalnızca sayılar
+                core.log.info("Bitti: %s %s", name, {
+                    k: len(v) if isinstance(v, list) else v for k, v in res.items()
+                    if isinstance(v, (int, list))})
+            else:
+                core.log.info("Bitti: %s", name)
+            self.done.emit(res)
         except core.Cancelled:
+            core.log.info("İptal: %s", name)
             self.stopped.emit()
         except core.UserError as e:
+            core.log.warning("%s: %s", name, e)
             self.failed.emit(str(e))
         except Exception as e:  # beklenmeyen hata uygulamayı kapatmasın
-            self.failed.emit(f"Beklenmeyen hata: {type(e).__name__}: {e}")
+            core.log.exception("Beklenmeyen hata: %s", name)
+            self.failed.emit(f"Beklenmeyen hata: {type(e).__name__}: {e}\n\n"
+                             "Sol alttaki \"Hata bildir\" ile bize iletebilirsiniz.")
 
 
 def label(text="", name=None, wrap=False):
@@ -297,6 +313,39 @@ class Page(QWidget):
         m = QMessageBox(QMessageBox.Information, title, text, parent=self)
         m.addButton("Tamam", QMessageBox.AcceptRole)
         m.exec()
+
+
+class ReportDialog(QDialog):
+    """Günlüğü gösterir. Kullanıcı kopyalamadan hiçbir şey bilgisayardan çıkmaz."""
+
+    def __init__(self, parent):
+        super().__init__(parent)
+        self.setWindowTitle("Hata bildir")
+        self.resize(760, 520)
+        v = QVBoxLayout(self)
+        v.setContentsMargins(20, 18, 20, 16)
+        v.setSpacing(10)
+        v.addWidget(label("Hata bildir", "cardTitle"))
+        v.addWidget(label(
+            "Düğmeye basınca aşağıdaki günlük panoya kopyalanır ve GitHub'daki hata formu açılır. "
+            "Günlüğü formdaki kutuya yapıştırın. Form herkese açıktır: kullanıcı adınız gizlenir ama "
+            "klasör ya da dosya adları görünebilir. İstemediğiniz satırları burada silebilirsiniz.",
+            "sub", True))
+        self.text = QPlainTextEdit(core.log_tail() or "Günlük boş.")
+        self.text.setAccessibleName("Günlük")
+        self.text.setLineWrapMode(QPlainTextEdit.NoWrap)
+        v.addWidget(self.text, 1)
+        h = QHBoxLayout()
+        h.addWidget(button("Günlük klasörünü aç", lambda: reveal(str(core.log_path()))))
+        h.addStretch()
+        h.addWidget(button("Kapat", self.reject))
+        h.addWidget(button("Kopyala ve formu aç", self.send, "primary"))
+        v.addLayout(h)
+
+    def send(self):
+        QApplication.clipboard().setText(self.text.toPlainText())
+        QDesktopServices.openUrl(QUrl(ISSUE_URL))
+        self.accept()
 
 
 class HomePage(Page):
@@ -1115,6 +1164,7 @@ class Main(QMainWindow):
             self.group.addButton(b, i)
             sv.addWidget(b)
         sv.addStretch()
+        sv.addWidget(button("Hata bildir", lambda: ReportDialog(self).exec()))
         sv.addWidget(label(f"Sürüm {core.VERSION}", "small"), 0, Qt.AlignHCenter)
         if core.IS_WIN and not core.is_admin():
             sv.addWidget(button("Yönetici olarak başlat", self.elevate))
@@ -1225,7 +1275,14 @@ def make_app():
     return app
 
 
+def on_crash(kind, value, tb):
+    core.log.critical("Yakalanmamış hata", exc_info=(kind, value, tb))
+    sys.__excepthook__(kind, value, tb)
+
+
 if __name__ == "__main__":
+    core.setup_log()
+    sys.excepthook = on_crash
     app = make_app()
     w = Main()
     w.show()

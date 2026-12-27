@@ -7,6 +7,12 @@ Reklam yok, veri toplama yok, internete bağlanan kod yok.
 
 ![Süpürge ana sayfası](docs/ana-sayfa.png)
 
+## Süpürge nedir, ne işe yarar?
+
+C sürücünüz dolduğunda yerin nereye gittiğini bulur ve geri kazanmanıza yardım eder:
+gereksiz dosyaları temizler, büyük dosyaları başka diske taşır, kopyaları bulur,
+Windows ile birlikte açılan programları yönetir. Teknik bilgi gerektirmez.
+
 ## Neden bir temizleyici daha?
 
 Birçok temizleyici büyük bir sayı gösterir ve tek düğmeyle sildirir. Süpürge ise
@@ -57,6 +63,28 @@ python main.py
 ```
 
 Ya da `baslat.bat` dosyasına çift tıklayın. Kendi `.exe` dosyanızı üretmek için `exe_yap.bat` çalıştırın.
+
+## Nasıl kullanılır?
+
+1. **Tara**'ya basın. Tarama hiçbir şeyi silmez.
+2. **C temizliği**'nde kutulara bakın. "… dosyayı gör" ile içindekileri inceleyin, istemediğinizin işaretini kaldırın.
+3. Tarayıcılarınızı kapatıp **Seçilenleri temizle**'ye basın ve onaylayın.
+4. Hâlâ yer gerekiyorsa **Büyük dosyalar**'a bakın. İkinci bir diskiniz varsa video ve arşivleri oraya taşıyın.
+   "Programa ait" yazan dosyalara dokunmayın.
+5. Bazı kategoriler kapalıysa sol alttaki **Yönetici olarak başlat**'a basıp yeniden tarayın.
+
+## Hata mı buldunuz?
+
+Lütfen bildirin, düzeltip yeni sürüm yayınlayalım:
+
+1. Uygulamada sol alttaki **Hata bildir**'e basın.
+2. Açılan pencerede günlüğü gözden geçirin. Bildirimler herkese açıktır: kullanıcı adınız otomatik gizlenir,
+   klasör ve dosya adları ise görünebilir. İstemediğiniz satırları silin.
+3. **Kopyala ve formu aç**'a basın, günlüğü [GitHub formuna](../../issues/new?template=hata.yml) yapıştırıp gönderin
+   (ücretsiz bir GitHub hesabı gerekir).
+
+Uygulama hiç açılmıyorsa günlük burada: `%LOCALAPPDATA%\Supurge\supurge.log`.
+Günlük yalnızca bilgisayarınızda durur, siz göndermedikçe kimseye iletilmez.
 
 ## Silmeden önce bilin
 
